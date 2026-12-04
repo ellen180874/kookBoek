@@ -57,6 +57,11 @@ button{cursor:pointer}
 .empty{padding:40px 0;color:var(--soft)}
 details.backup{margin:4px 0 40px;color:var(--soft)}
 details.backup summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.backup form{max-width:30em}
+details.backup .field{color:var(--ink)}
+.syncline{font-size:15px;margin:14px 0 0;display:flex;align-items:center;gap:8px}
+.syncline::before{content:"";width:9px;height:9px;border-radius:50%;background:#8ff095;flex:none}
+.syncline.err::before{background:#ffd36b}
 .cookhead{background:var(--tom);color:#fff;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:22px}
 .cookhead .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .back{color:#fff;font-weight:800;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:6px}
@@ -71,14 +76,26 @@ details.backup summary{cursor:pointer;font-weight:700;min-height:44px;display:fl
 .ing{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 18px;position:sticky;top:12px;max-height:calc(100svh - 24px);overflow:auto}
 .ing .sum{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;color:var(--soft);font-size:15px}
 .ing .sum button{border:0;background:none;color:var(--tom2);font-weight:800;min-height:44px}
-.ing ul{list-style:none;margin:0;padding:0}
-.ing li.hd{font-weight:800;margin:14px 0 2px;color:var(--soft);font-size:15px}
-.ing label{display:flex;gap:12px;align-items:flex-start;padding:9px 4px;border-bottom:1px dashed var(--line);cursor:pointer;min-height:44px}
-.ing input{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--tom2);margin:1px 0 0;display:grid;place-content:center;background:var(--bg)}
-.ing input:checked{background:var(--basil);border-color:var(--basil)}
-.ing input:checked::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
-.ing input:checked+span{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--basil);text-decoration-thickness:2px}
-.ing b{white-space:nowrap}
+:is(.ing,.shop) ul{list-style:none;margin:0;padding:0}
+:is(.ing,.shop) li.hd{font-weight:800;margin:14px 0 2px;color:var(--soft);font-size:15px}
+:is(.ing,.shop) label{display:flex;gap:12px;align-items:flex-start;padding:9px 4px;border-bottom:1px dashed var(--line);cursor:pointer;min-height:44px}
+:is(.ing,.shop) input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--tom2);margin:1px 0 0;display:grid;place-content:center;background:var(--bg)}
+:is(.ing,.shop) input[type=checkbox]:checked{background:var(--basil);border-color:var(--basil)}
+:is(.ing,.shop) input[type=checkbox]:checked::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+:is(.ing,.shop) input[type=checkbox]:checked+span{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--basil);text-decoration-thickness:2px}
+:is(.ing,.shop) b{white-space:nowrap}
+.hero .acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn.line{border-color:rgba(255,255,255,.7);color:#fff}
+.count{display:inline-grid;place-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:#fff;color:#b02a15;font-size:14px}
+.toshop{margin-top:16px;width:100%;justify-content:center}
+.shop{max-width:720px;padding-block:24px 48px}
+.shop .add{display:flex;gap:10px;margin-bottom:18px}
+.shop .add input{flex:1;border:2px solid var(--line);border-radius:999px;padding:10px 16px;background:var(--bg);font-size:16px;min-height:44px}
+.shop .add input:focus{border-color:var(--tom2);outline:0}
+.shop li{display:flex;align-items:center;gap:6px}
+.shop li label{flex:1}
+.shop .x{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--soft);font-size:18px}
+.shop .grp{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:8px 18px 12px;margin-bottom:14px}
 .steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
 .step .num{width:48px;height:48px;border-radius:50%;border:2px solid var(--tom2);background:var(--bg);color:var(--tom2);font:800 20px Fraunces,Georgia,serif;display:grid;place-content:center}
@@ -249,6 +266,64 @@ const save=()=>store.set('kb-recipes',recipes);
 const byId=id=>recipes.find(r=>r.id===id);
 let timers=store.get('kb-timers',[]);const saveT=()=>store.set('kb-timers',timers);
 let draft=store.get('kb-draft','');let portions={};
+let shop=store.get('kb-shop',{items:[],updated:0});
+function saveShop(){shop.updated=Date.now();store.set('kb-shop',shop);syncSoon()}
+
+/* ---------- sync via a private GitHub repository ---------- */
+let deleted=store.get('kb-deleted',{});const saveDel=()=>store.set('kb-deleted',deleted);
+let sync=store.get('kb-sync',null);const syncState={busy:false,msg:'',err:false,at:store.get('kb-synced',0)};
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+const strip=({checked,done,...o})=>o;
+const canon=(list,del,sh)=>JSON.stringify({version:1,recipes:list.filter(r=>!r.sample).map(strip).sort((a,b)=>a.id<b.id?-1:1),deleted:Object.fromEntries(Object.entries(del||{}).sort()),shop:sh&&Array.isArray(sh.items)?{items:sh.items,updated:sh.updated||0}:{items:[],updated:0}},null,1);
+const gh=(path,opt={})=>fetch('https://api.github.com/repos/'+sync.repo+path,{cache:'no-store',...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+sync.token,'X-GitHub-Api-Version':'2022-11-28'}});
+function mergeData(remote){
+  for(const[k,v]of Object.entries(remote.deleted||{}))if(!deleted[k]||deleted[k]<v)deleted[k]=v;
+  const map=new Map(recipes.map(r=>[r.id,r]));
+  for(const x of remote.recipes||[]){const l=map.get(x.id);if(!l)map.set(x.id,{...x,checked:[],done:[]});else if((x.updated||0)>(l.updated||0))map.set(x.id,{...x,checked:l.checked||[],done:l.done||[]})}
+  const cut=Date.now()-90*864e5;for(const k in deleted)if(deleted[k]<cut)delete deleted[k];
+  return[...map.values()].filter(r=>!(deleted[r.id]&&deleted[r.id]>=(r.updated||0))).sort((a,b)=>(b.created||0)-(a.created||0))}
+function syncText(){if(!sync)return'';if(syncState.msg)return syncState.msg;if(!syncState.at)return'Nog niet gesynchroniseerd';const d=new Date(syncState.at),today=d.toDateString()===new Date().toDateString();
+  return'Gesynchroniseerd '+(today?'om ':'op '+d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'})+' om ')+d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
+function setSync(msg,err){syncState.msg=msg;syncState.err=!!err;const el=$('#syncLine');if(el){el.textContent=syncText();el.classList.toggle('err',!!err)}}
+let syncTimer=null;const syncSoon=()=>{if(!sync||inFrame)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,1200)};
+async function doSync(retry){if(!sync||inFrame)return;if(syncState.busy){syncSoon();return}
+  if(!navigator.onLine)return setSync('Offline: synchroniseert zodra je weer internet hebt');
+  syncState.busy=true;setSync('Synchroniseren…');
+  try{const r=await gh('/contents/recipes.json');let sha=null,remote={recipes:[],deleted:{}};
+    if(r.status===200){const j=await r.json();sha=j.sha;try{remote=JSON.parse(b64d(j.content||''))}catch(e){}}else if(r.status!==404)throw r;
+    const merged=mergeData(remote);let changed=JSON.stringify(merged.map(strip))!==JSON.stringify(recipes.map(strip));
+    recipes=merged;save();saveDel();
+    const rs=remote.shop;if(rs&&Array.isArray(rs.items)&&(rs.updated||0)>(shop.updated||0)){shop={items:rs.items,updated:rs.updated};store.set('kb-shop',shop);changed=true}
+    const body=canon(recipes,deleted,shop);
+    if(body!==canon(remote.recipes||[],remote.deleted,remote.shop)){const p=await gh('/contents/recipes.json',{method:'PUT',body:JSON.stringify({message:'Recepten bijgewerkt',content:b64e(body),...(sha?{sha}:{})})});
+      if((p.status===409||p.status===422)&&!retry){syncState.busy=false;return await doSync(true)}if(!p.ok)throw p}
+    syncState.at=Date.now();store.set('kb-synced',syncState.at);setSync('');
+    if(changed)refreshView()}
+  catch(e){const s=e&&e.status;setSync(s===401?'Synchroniseren mislukt: de sleutel klopt niet of is verlopen.':s===403||s===404?'Synchroniseren mislukt: geen toegang tot '+sync.repo+'.':'Synchroniseren mislukt. Ik probeer het later opnieuw.',true)}
+  finally{syncState.busy=false}}
+function refreshView(){const h=location.hash.slice(1),a=document.activeElement,typing=a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&a.type!=='checkbox');
+  if(!h||h==='bibliotheek'){if(!typing)lib()}else if(h==='boodschappen'){if(!typing)shopView()}else if(/^r/.test(h)&&!byId(h))location.hash='#bibliotheek'}
+function syncPanel(){
+  if(inFrame)return`<p>Synchroniseren werkt in de app op je beginscherm (via GitHub Pages), niet hier in Claude. Gebruik daar de back-up hieronder om recepten over te zetten.</p>`;
+  if(sync)return`<p>Gekoppeld aan <b>${esc(sync.repo)}</b>. Nieuwe en gewijzigde recepten en je boodschappenlijst gaan automatisch naar je andere apparaten. Afgevinkte ingrediënten blijven op dit apparaat.</p><div class="row"><button class="btn ghost" id="syncNow">Nu synchroniseren</button><button class="btn ghost" id="unlink">Ontkoppelen</button></div>`;
+  return`<p>Koppel een privé GitHub-repository om je recepten op iPhone en iPad gelijk te houden. Doe dit op elk apparaat één keer.</p>
+  <form id="syncForm"><label class="field" for="sRepo">Repository<input id="sRepo" placeholder="gebruikersnaam/kookboek-data" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <label class="field" for="sTok">Sleutel (token)<input id="sTok" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <div class="row"><button class="btn fill">Koppelen</button><span id="sMsg"></span></div></form>`}
+function bindSync(){
+  const f=$('#syncForm');if(f)f.onsubmit=async e=>{e.preventDefault();const msg=$('#sMsg');
+    const repo=$('#sRepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/(\.git)?\/?$/,''),token=$('#sTok').value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){msg.textContent='Vul in als gebruikersnaam/repository.';return}
+    if(!token){msg.textContent='Plak eerst je sleutel.';return}
+    msg.textContent='Controleren…';sync={repo,token};
+    try{const r=await gh('');if(r.status===401)throw'Deze sleutel klopt niet.';if(!r.ok)throw'Repository niet gevonden, of de sleutel heeft er geen toegang toe.';const j=await r.json();
+      if(j.permissions&&!j.permissions.push)throw'De sleutel mag niet schrijven. Zet "Contents" op "Read and write".';
+      store.set('kb-sync',sync);if(!j.private)toast('Let op: deze repository is openbaar');}
+    catch(err){sync=null;msg.textContent=typeof err==='string'?err:'Geen verbinding met GitHub. Probeer het opnieuw.';return}
+    syncState.at=0;lib();await doSync();if(!syncState.err)toast('Gekoppeld en gesynchroniseerd')};
+  const n=$('#syncNow');if(n)n.onclick=()=>doSync();
+  const u=$('#unlink');if(u)u.onclick=()=>{if(!u.dataset.sure){u.dataset.sure=1;u.textContent='Zeker weten? Tik nogmaals';return}sync=null;store.set('kb-sync',null);setSync('');lib();toast('Ontkoppeld. Je recepten blijven op dit apparaat.')}}
 
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)};
 
@@ -301,11 +376,13 @@ const SCENE=`<svg class="scene" viewBox="0 0 640 230" preserveAspectRatio="xMidY
 <g transform="translate(548 138)"><ellipse cx="3" cy="30" rx="40" ry="7" fill="#7a3a12" opacity=".3"/><circle r="38" fill="#f3d23a"/><circle r="32" fill="url(#gL)"/><g stroke="#fff6c8" stroke-width="3">${[0,45,90,135].map(a=>`<path d="M0 0L${(30*Math.cos(a*Math.PI/180)).toFixed(1)} ${(30*Math.sin(a*Math.PI/180)).toFixed(1)}M0 0L${(-30*Math.cos(a*Math.PI/180)).toFixed(1)} ${(-30*Math.sin(a*Math.PI/180)).toFixed(1)}"/>`).join('')}</g><circle r="5" fill="#fff6c8"/></g>
 </svg>`;
 function lib(){wakeOff();const total=recipes.length;
-  app.innerHTML=`<header class="hero pad"><div class="wrap"><div class="txt"><h1>Mijn kookboek</h1><p>${total?`${total} ${total===1?'recept':'recepten'} klaar om te koken. Kies er een, vink je ingrediënten af en tik op een tijd om de timer te starten.`:'Plak een recept van een website of uit je notities en begin met koken.'}</p><a class="btn white" href="#importeren">+ Recept toevoegen</a></div>${SCENE}</div></header>
+  app.innerHTML=`<header class="hero pad"><div class="wrap"><div class="txt"><h1>Mijn kookboek</h1><p>${total?`${total} ${total===1?'recept':'recepten'} klaar om te koken. Kies er een, vink je ingrediënten af en tik op een tijd om de timer te starten.`:'Plak een recept van een website of uit je notities en begin met koken.'}</p><div class="acts"><a class="btn white" href="#importeren">+ Recept toevoegen</a><a class="btn line" href="#boodschappen">Boodschappenlijst${shop.items.some(i=>!i.done)?` <span class="count">${shop.items.filter(i=>!i.done).length}</span>`:''}</a></div>${sync&&!inFrame?`<p class="syncline ${syncState.err?'err':''}" id="syncLine">${esc(syncText())}</p>`:''}</div>${SCENE}</div></header>
   <section class="pad"><div class="wrap"><div class="list">${recipes.map(r=>{const n=r.ingredients.filter(i=>!i.head).length,p=n?Math.round(r.checked.length/n*100):0;
     return`<a class="card" href="#${r.id}">${r.sample?'<span class="tag">Voorbeeldrecept</span>':''}<h3>${esc(r.title)}</h3><div class="meta">${n} ingrediënten · ${r.steps.length} stappen · ${countTimers(r.steps)} timers${r.servings?` · ${r.servings} pers.`:''}</div>${p?`<div class="bar"><i style="width:${p}%"></i></div>`:''}</a>`}).join('')||'<p class="empty">Nog geen recepten. Tik op “Recept toevoegen”.</p>'}</div>
-  <details class="backup"><summary>Back-up van je recepten</summary><p>Je recepten staan alleen op dit apparaat. Kopieer een back-up en plak die later bij “Recept toevoegen” om alles terug te zetten of over te zetten naar je iPad.</p><button class="btn ghost" id="copyAll">Back-up kopiëren</button><textarea id="bk" class="sr" readonly></textarea></details></div></section>`;
-  $('#copyAll').onclick=async()=>{const txt=JSON.stringify(recipes.map(({checked,done,...r})=>r));try{await navigator.clipboard.writeText(txt);toast('Back-up gekopieerd')}catch(e){const b=$('#bk');b.className='';b.style.cssText='width:100%;min-height:120px;margin-top:10px';b.value=txt;b.select();toast('Selecteer en kopieer de tekst')}}}
+  <details class="backup" ${!sync&&!inFrame?'open':''}><summary>Synchroniseren tussen iPhone en iPad</summary>${syncPanel()}</details>
+  <details class="backup"><summary>Back-up van je recepten</summary><p>${sync?'Een extra kopie, los van de synchronisatie.':'Je recepten staan alleen op dit apparaat.'} Kopieer een back-up en plak die later bij “Recept toevoegen” om alles terug te zetten of over te zetten naar je iPad.</p><button class="btn ghost" id="copyAll">Back-up kopiëren</button><textarea id="bk" class="sr" readonly></textarea></details></div></section>`;
+  $('#copyAll').onclick=async()=>{const txt=JSON.stringify(recipes.map(({checked,done,...r})=>r));try{await navigator.clipboard.writeText(txt);toast('Back-up gekopieerd')}catch(e){const b=$('#bk');b.className='';b.style.cssText='width:100%;min-height:120px;margin-top:10px';b.value=txt;b.select();toast('Selecteer en kopieer de tekst')}};
+  bindSync()}
 
 function imp(editId){wakeOff();const r=editId&&byId(editId);let text=r?r.raw:draft;
   app.innerHTML=`<header class="cookhead pad"><div class="wrap"><div class="top"><a class="back" href="${r?'#'+r.id:'#bibliotheek'}">‹ Terug</a></div><h1>${r?'Recept bewerken':'Recept toevoegen'}</h1></div></header>
@@ -317,7 +394,7 @@ function imp(editId){wakeOff();const r=editId&&byId(editId);let text=r?r.raw:dra
   const raw=$('#raw'),prev=$('#prev');let title='',sv='';
   const show=()=>{const t=raw.value;let bk=null;if(/^\s*\[/.test(t)){try{bk=JSON.parse(t).filter(x=>x&&x.title&&Array.isArray(x.steps))}catch(e){}}
     if(bk&&bk.length){prev.innerHTML=`<h2>Back-up gevonden</h2><p>${bk.length} recepten om terug te zetten. Recepten die er al staan worden overgeslagen.</p><div class="row"><button class="btn fill" id="restore">Terugzetten</button></div>`;
-      $('#restore').onclick=()=>{let n=0;for(const x of bk){if(!byId(x.id)){recipes.push({...x,checked:[],done:[]});n++}}save();draft='';store.set('kb-draft','');toast(n+' recepten teruggezet');location.hash='#bibliotheek'};return}
+      $('#restore').onclick=()=>{let n=0;for(const x of bk){if(!byId(x.id)){recipes.push({...x,updated:x.updated||Date.now(),checked:[],done:[]});delete deleted[x.id];n++}}save();saveDel();syncSoon();draft='';store.set('kb-draft','');toast(n+' recepten teruggezet');location.hash='#bibliotheek'};return}
     if(!t.trim()){prev.innerHTML='<h2>Voorbeeld</h2><p class="hint">Hier zie je meteen hoe de app je recept leest: ingrediënten om af te vinken en stappen met tikbare timers.</p>';return}
     const p=parse(t);const tt=title||p.title;
     prev.innerHTML=`<label class="field" for="ttl">Titel<input id="ttl" value="${esc(tt)}"></label><label class="field" for="srv">Personen<input id="srv" inputmode="numeric" value="${esc(sv||p.servings||'')}" style="width:6em"></label>
@@ -326,8 +403,8 @@ function imp(editId){wakeOff();const r=editId&&byId(editId);let text=r?r.raw:dra
     <div class="row"><button class="btn fill" id="saveR">${r?'Wijzigingen opslaan':'Opslaan en koken'}</button></div>`;
     $('#ttl').oninput=e=>title=e.target.value;$('#srv').oninput=e=>sv=e.target.value;
     $('#saveR').onclick=()=>{const p2=parse(raw.value);const data={...p2,raw:raw.value,title:(title||p2.title).trim()||'Recept',servings:parseInt(sv)||p2.servings||null};
-      let id;if(r){Object.assign(r,data,{sample:false});if(r.checked.length>r.ingredients.length)r.checked=[];id=r.id}else{id=uid();recipes.unshift({id,...data,checked:[],done:[],created:Date.now()})}
-      save();draft='';store.set('kb-draft','');location.hash='#'+id}};
+      let id;if(r){Object.assign(r,data,{sample:false,updated:Date.now()});if(r.checked.length>r.ingredients.length)r.checked=[];id=r.id}else{id=uid();recipes.unshift({id,...data,checked:[],done:[],created:Date.now(),updated:Date.now()})}
+      save();syncSoon();draft='';store.set('kb-draft','');location.hash='#'+id}};
   raw.oninput=()=>{if(!r){draft=raw.value;store.set('kb-draft',draft)}show()};
   $('#clear').onclick=()=>{raw.value='';title='';sv='';raw.oninput();raw.focus()};
   $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -347,7 +424,8 @@ function cook(r){const base=r.servings||0,cur=portions[r.id]||base,f=base&&cur?c
   <form class="pill" id="own">Eigen timer <input id="ownMin" inputmode="decimal" value="5" aria-label="Minuten"> min <button aria-label="Start eigen timer">▶</button></form></div></div></header>
   <section class="pad"><div class="wrap cook">
    <aside class="ing"><h2>Ingrediënten</h2><div class="sum"><span id="cnt">${r.checked.length} van ${n} klaar</span><button id="reset">Alles uitvinken</button></div>
-   <ul>${r.ingredients.map((it,i)=>it.head?`<li class="hd">${esc(it.text)}</li>`:`<li><label><input type="checkbox" data-i="${i}" ${r.checked.includes(i)?'checked':''}><span>${scaleTxt(it.text,f)}</span></label></li>`).join('')}</ul></aside>
+   <ul>${r.ingredients.map((it,i)=>it.head?`<li class="hd">${esc(it.text)}</li>`:`<li><label><input type="checkbox" data-i="${i}" ${r.checked.includes(i)?'checked':''}><span>${scaleTxt(it.text,f)}</span></label></li>`).join('')}</ul>
+   <button class="btn ghost toshop" id="toShop">+ Op boodschappenlijst</button><p class="hint" style="margin:8px 0 0">Wat je al hebt afgevinkt, slaan we over.</p></aside>
    <div><h2>Bereiding</h2><p class="hint">Tik op een gele tijd om de timer te starten, op het nummer als een stap klaar is.</p>
    <ol class="steps">${r.steps.map((s,i)=>`<li class="step ${r.done.includes(i)?'done':''} ${i===curStep?'cur':''}"><button class="num" data-s="${i}" aria-pressed="${r.done.includes(i)}" aria-label="Stap ${i+1} klaar">${r.done.includes(i)?'✓':i+1}</button><p>${stepHTML(s,i)}</p></li>`).join('')}</ol>
    <div class="foot"><a class="btn ghost" href="#bewerk-${r.id}">Bewerken</a><button class="btn ghost" id="del">Verwijderen</button><button class="btn ghost" id="again">Opnieuw beginnen</button></div></div>
@@ -361,17 +439,47 @@ function cook(r){const base=r.servings||0,cur=portions[r.id]||base,f=base&&cur?c
     startTimer({rid:r.id,key:c.dataset.key,total:+c.dataset.sec,label:`Stap ${+c.dataset.step+1} · ${c.dataset.l}`});toast('Timer gestart: '+c.dataset.l)});
   if(base){$('#pm').onclick=()=>{portions[r.id]=Math.max(1,cur-1);cook(r)};$('#pp').onclick=()=>{portions[r.id]=cur+1;cook(r)}}
   $('#own').onsubmit=e=>{e.preventDefault();const m=parseFloat($('#ownMin').value.replace(',','.'));if(!(m>0))return;startTimer({rid:r.id,key:'own'+Date.now(),total:Math.round(m*60),label:`Eigen timer · ${fmtQ(m)} min`})};
-  const del=$('#del');del.onclick=()=>{if(del.dataset.sure){recipes=recipes.filter(x=>x!==r);timers=timers.filter(t=>t.rid!==r.id);save();saveT();renderDock();toast('Recept verwijderd');location.hash='#bibliotheek';return}
+  $('#toShop').onclick=()=>{const k=addToShop(r,f);toast(k?`${k} ${k===1?'ingrediënt':'ingrediënten'} op je boodschappenlijst`:'Staat al op je lijst of is afgevinkt')};
+  const del=$('#del');del.onclick=()=>{if(del.dataset.sure){recipes=recipes.filter(x=>x!==r);timers=timers.filter(t=>t.rid!==r.id);if(!r.sample){deleted[r.id]=Date.now();saveDel()}save();saveT();syncSoon();renderDock();toast('Recept verwijderd');location.hash='#bibliotheek';return}
     del.dataset.sure=1;del.textContent='Zeker weten? Tik nogmaals';del.style.color='var(--tom2)';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent='Verwijderen';del.style.color=''}},3500)};
   $('#wake').onclick=()=>{awake()?(wakeOff(),showWake()):wakeOn()};
   wakeOn();tick()}
 
+/* ---------- shopping list ---------- */
+const plain=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};
+function addToShop(r,f){const have=new Set(shop.items.map(i=>i.from+'\u0000'+i.text));let n=0;
+  r.ingredients.forEach((it,i)=>{if(it.head||r.checked.includes(i))return;const text=plain(scaleTxt(it.text,f));const k=r.title+'\u0000'+text;if(have.has(k))return;have.add(k);
+    shop.items.push({id:uid(),text,done:false,from:r.title});n++});
+  if(n)saveShop();return n}
+function shopView(){wakeOff();const open=shop.items.filter(i=>!i.done).length;
+  const groups=[];for(const it of shop.items){let g=groups.find(x=>x.from===(it.from||''));if(!g)groups.push(g={from:it.from||'',items:[]});g.items.push(it)}
+  app.innerHTML=`<header class="cookhead pad"><div class="wrap"><div class="top"><a class="back" href="#bibliotheek">‹ Kookboek</a></div><h1>Boodschappen</h1>
+  <p style="margin:8px 0 0;opacity:.92">${shop.items.length?`${open} van ${shop.items.length} nog te halen`:'Je lijst is leeg.'}</p></div></header>
+  <section class="pad"><div class="wrap shop">
+   <form class="add" id="addF"><label class="sr" for="addI">Zelf iets toevoegen</label><input id="addI" placeholder="Zelf iets toevoegen, bijv. koffie" autocomplete="off"><button class="btn fill">Toevoegen</button></form>
+   ${groups.map(g=>`<div class="grp"><ul><li class="hd">${g.from?esc(g.from):'Zelf toegevoegd'}</li>${g.items.map(it=>`<li><label><input type="checkbox" data-id="${esc(it.id)}" ${it.done?'checked':''}><span>${esc(it.text)}</span></label><button class="x" data-x="${esc(it.id)}" aria-label="${esc(it.text)} verwijderen">✕</button></li>`).join('')}</ul></div>`).join('')
+    ||'<p class="empty">Open een recept en tik op “Op boodschappenlijst”, of voeg hierboven zelf iets toe.</p>'}
+   ${shop.items.length?`<div class="row"><button class="btn ghost" id="copyL">Lijst kopiëren</button><button class="btn ghost" id="clrDone">Afgevinkt wissen</button><button class="btn ghost" id="clrAll">Alles wissen</button></div>`:''}
+  </div></section>`;
+  app.querySelectorAll('.shop input[type=checkbox]').forEach(c=>c.onchange=()=>{const it=shop.items.find(x=>x.id===c.dataset.id);if(it){it.done=c.checked;saveShop()}
+    const p=app.querySelector('.cookhead p');if(p)p.textContent=`${shop.items.filter(i=>!i.done).length} van ${shop.items.length} nog te halen`});
+  app.querySelectorAll('.x').forEach(b=>b.onclick=()=>{shop.items=shop.items.filter(x=>x.id!==b.dataset.x);saveShop();shopView()});
+  $('#addF').onsubmit=e=>{e.preventDefault();const v=$('#addI').value.trim();if(!v)return;shop.items.push({id:uid(),text:v,done:false,from:''});saveShop();shopView();$('#addI').focus()};
+  const cl=$('#copyL');if(cl)cl.onclick=async()=>{const txt=groups.map(g=>{const l=g.items.filter(i=>!i.done).map(i=>'- '+i.text);return l.length?(g.from||'Overig')+'\n'+l.join('\n'):''}).filter(Boolean).join('\n\n');
+    try{await navigator.clipboard.writeText(txt||'Niets meer te halen');toast('Lijst gekopieerd')}catch(e){toast('Kopiëren lukt hier niet')}};
+  const cd=$('#clrDone');if(cd)cd.onclick=()=>{shop.items=shop.items.filter(i=>!i.done);saveShop();shopView()};
+  const ca=$('#clrAll');if(ca)ca.onclick=()=>{if(ca.dataset.sure){shop.items=[];saveShop();shopView();return}ca.dataset.sure=1;ca.textContent='Zeker weten? Tik nogmaals';ca.style.color='var(--tom2)';
+    setTimeout(()=>{if(ca.isConnected){delete ca.dataset.sure;ca.textContent='Alles wissen';ca.style.color=''}},3500)}}
+
 function route(){const h=location.hash.slice(1);
-  if(h==='importeren')imp();else if(h.startsWith('bewerk-')&&byId(h.slice(7)))imp(h.slice(7));else if(byId(h))cook(byId(h));else lib();
+  if(h==='importeren')imp();else if(h==='boodschappen')shopView();else if(h.startsWith('bewerk-')&&byId(h.slice(7)))imp(h.slice(7));else if(byId(h))cook(byId(h));else lib();
   if(!route.first)scrollTo(0,0);route.first=false}
 route.first=true;
 window.addEventListener('hashchange',route);
 save();route();renderDock();tick();
+doSync();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-syncState.at>10000)doSync()});
+window.addEventListener('online',()=>doSync());
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
