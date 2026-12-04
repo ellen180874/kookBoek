@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kookboek">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#c8321b">
+<title>Mijn kookboek</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and hungry: a kitchen on a Saturday afternoon
+   IDEA a well-thumbed recipe card propped against the tomato tin, with kitchen timers clipped on
+   PICTURE a wooden board with tomatoes, basil, garlic and lemon; in the cook view the checklist + steps themselves
+   COLOUR pure white ground, tomato red bands, basil green for done, saffron for running timers
+   TYPE Fraunces 800 for titles + Nunito Sans for reading at arm's length
+   LAYOUT laptop/iPad: ingredients left (sticky), steps right; phone: title, ingredients, steps, timer dock at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1311);--ink:light-dark(#2a1712,#f8ebe5);--soft:light-dark(#7a5a50,#c9aaa0);--tom:light-dark(#c8321b,#9a2814);--tom2:light-dark(#e2492f,#ff7559);--basil:light-dark(#2e7d32,#78d17e);--saf:light-dark(#f2a900,#ffc93d);--panel:light-dark(#fff3ee,#261a17);--line:light-dark(#f1d6cc,#3d2a25);--wood:#e3ac6c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Nunito Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body.hasdock{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:26px;margin-bottom:12px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid currentColor;background:transparent;font-weight:800;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.fill{background:var(--tom);border-color:var(--tom);color:#fff}
+.btn.white{background:#fff;border-color:#fff;color:#b02a15}
+.btn.ghost{border-color:var(--line)}
+.btn:active{transform:translateY(1px)}
+.hero{background:var(--tom);color:#fff;padding-top:max(24px,env(safe-area-inset-top,0px))}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:end;gap:16px}
+.hero .txt{padding:28px 0 36px}
+.hero p{margin:10px 0 22px;font-size:18px;opacity:.92;max-width:34em}
+.scene{display:block;width:100%;height:230px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;padding-block:28px}
+.card{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px 16px;text-decoration:none;color:inherit}
+.card h3{font:800 21px/1.2 Fraunces,Georgia,serif;margin:0 0 6px}
+.card .meta{color:var(--soft);font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 9px;border-radius:99px;background:var(--saf);color:#3a2600;margin-bottom:8px}
+.bar{height:6px;border-radius:9px;background:var(--line);margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--basil)}
+.empty{padding:40px 0;color:var(--soft)}
+details.backup{margin:4px 0 40px;color:var(--soft)}
+details.backup summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.cookhead{background:var(--tom);color:#fff;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:22px}
+.cookhead .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.back{color:#fff;font-weight:800;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 6px 4px 14px;min-height:44px;font-weight:700}
+.pill button{width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:#b02a15;font-weight:800;font-size:20px;line-height:1}
+.pill input{width:3.4em;background:#fff;color:#2a1712;border:0;border-radius:10px;padding:6px 8px;font-size:16px;text-align:center}
+.wake{border:0;color:#fff;background:rgba(0,0,0,.22);border-radius:999px;min-height:44px;padding:6px 14px;font-weight:700;display:inline-flex;gap:8px;align-items:center}
+.wake .dot{width:10px;height:10px;border-radius:50%;background:#ffd36b}
+.wake.on .dot{background:#8ff095;box-shadow:0 0 0 4px rgba(143,240,149,.25)}
+.cook{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:clamp(20px,4vw,48px);padding-block:28px 40px;align-items:start}
+.ing{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 18px;position:sticky;top:12px;max-height:calc(100svh - 24px);overflow:auto}
+.ing .sum{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;color:var(--soft);font-size:15px}
+.ing .sum button{border:0;background:none;color:var(--tom2);font-weight:800;min-height:44px}
+.ing ul{list-style:none;margin:0;padding:0}
+.ing li.hd{font-weight:800;margin:14px 0 2px;color:var(--soft);font-size:15px}
+.ing label{display:flex;gap:12px;align-items:flex-start;padding:9px 4px;border-bottom:1px dashed var(--line);cursor:pointer;min-height:44px}
+.ing input{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--tom2);margin:1px 0 0;display:grid;place-content:center;background:var(--bg)}
+.ing input:checked{background:var(--basil);border-color:var(--basil)}
+.ing input:checked::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+.ing input:checked+span{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--basil);text-decoration-thickness:2px}
+.ing b{white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.step .num{width:48px;height:48px;border-radius:50%;border:2px solid var(--tom2);background:var(--bg);color:var(--tom2);font:800 20px Fraunces,Georgia,serif;display:grid;place-content:center}
+.step p{margin:8px 0 0;font-size:19px;line-height:1.6}
+.step.cur .num{background:var(--tom);border-color:var(--tom);color:#fff}
+.step.cur p{font-weight:700}
+.step.done p{color:var(--soft)}
+.step.done .num{background:var(--basil);border-color:var(--basil);color:#fff}
+.hint{color:var(--soft);font-size:15px;margin:0 0 6px}
+.chip{display:inline-flex;align-items:center;gap:6px;vertical-align:baseline;border:2px solid var(--saf);background:color-mix(in srgb,var(--saf) 18%,var(--bg));border-radius:999px;padding:3px 12px 3px 8px;margin:2px 2px;font-weight:800;font-size:17px;min-height:38px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip svg{width:18px;height:18px}
+.chip.on{background:var(--saf);color:#3a2600}
+.chip.paused{background:transparent;border-style:dashed}
+.chip.ring{background:var(--tom2);border-color:var(--tom2);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;overflow-x:auto}
+.tm{flex:none;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 12px;background:var(--panel);border:2px solid var(--saf);border-radius:16px;padding:8px 10px 8px 14px;max-width:280px}
+.tm .l{grid-column:1/-1;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm .t{font:800 30px/1 "Nunito Sans",sans-serif;font-variant-numeric:tabular-nums}
+.tm .b{display:flex;gap:6px}
+.tm .b button{width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);font-weight:800;font-size:13px}
+.tm.paused{border-style:dashed}
+.tm.ring{background:var(--tom2);border-color:var(--tom2);color:#fff}
+.tm.ring .l{color:#fff}
+.alarm{position:fixed;inset:0;z-index:9;background:rgba(150,25,8,.94);color:#fff;display:none;place-content:center;text-align:center;padding:24px}
+.alarm.show{display:grid}
+.alarm h2{font-size:clamp(40px,10vw,72px);margin-bottom:8px}
+.alarm p{font-size:22px;margin:0 0 26px}
+.imp{padding-block:28px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.imp textarea{width:100%;min-height:340px;border:2px solid var(--line);border-radius:16px;padding:14px;background:var(--bg);font-size:16px;line-height:1.5}
+.imp textarea:focus{border-color:var(--tom2);outline:0}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-weight:700}
+.field input{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px;font-weight:400}
+.howto{background:var(--panel);border-radius:16px;padding:14px 18px;margin-bottom:14px;font-size:15px}
+.howto ol{margin:6px 0 0;padding-left:20px}
+.prev{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.prev h3{font:800 18px Fraunces,Georgia,serif;margin:14px 0 6px}
+.prev ul,.prev ol{margin:0;padding-left:22px}
+.prev li{margin:3px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;z-index:10;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:860px){.cook,.imp{grid-template-columns:minmax(0,1fr)}.ing{position:static;max-height:none}}
+@media(max-width:600px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .txt{padding:8px 0 0}.scene{height:150px}.step{gap:12px}.step .num{width:42px;height:42px}.step p{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.chip.ring{animation:none}}
+</style>
+</head>
+<body>
+<main id="app"><p class="pad" style="padding-top:40px">Kookboek laden…</p></main>
+<div class="dock" id="dock" hidden></div>
+<div class="alarm" id="alarm" role="alertdialog" aria-live="assertive"><div><h2>Tijd!</h2><p id="alarmTxt"></p><button class="btn white" id="alarmOff" style="margin:auto;font-size:20px;padding:14px 30px">Alarm uit</button></div></div>
+<div class="toast" id="toast"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l3 2M9 2h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<radialGradient id="gT" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#ff7d5e"/><stop offset=".6" stop-color="#e2361b"/><stop offset="1" stop-color="#a51f0b"/></radialGradient>
+<radialGradient id="gL" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#fff3a6"/><stop offset="1" stop-color="#f5c400"/></radialGradient>
+<linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eab77a"/><stop offset="1" stop-color="#c98a4b"/></linearGradient>
+<g id="tom"><ellipse cx="4" cy="36" rx="34" ry="6" fill="#7a3a12" opacity=".3"/><circle r="36" fill="url(#gT)"/><ellipse cx="-13" cy="-15" rx="10" ry="5.5" fill="#fff" opacity=".4" transform="rotate(-35 -13 -15)"/><path d="M0-30l5-11 3 10 12-2-8 9 10 6-13 0-3 10-6-9-11 4 5-10-9-6 12-1z" fill="#2e7d32"/><path d="M0-36v-9" stroke="#2e7d32" stroke-width="4" stroke-linecap="round"/></g>
+<g id="leaf"><path d="M0 0C18-17 50-19 72 0 50 19 18 17 0 0z" fill="#3f9e44"/><path d="M0 0C18-17 50-19 72 0z" fill="#56b85a"/><path d="M2 0H66" stroke="#23692a" stroke-width="2"/></g>
+</defs></svg>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/nosleep/0.12.0/NoSleep.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const uid=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const SAMPLE=`Ovenpasta met geroosterde tomaten en knoflook
+4 personen
+Ingrediënten
+400 g orecchiette
+500 g cherrytomaten
+1 bol knoflook
+3 el olijfolie
+1 tl chilivlokken
+1 citroen (rasp en sap)
+125 g burrata
+1 bosje basilicum
+zout en peper
+Bereiding
+1. Verwarm de oven voor op 200 °C.
+2. Halveer de tomaten en snijd de bovenkant van de knoflookbol. Meng in een ovenschaal met olijfolie, chilivlokken, zout en peper. Rooster 25 minuten tot de tomaten openbarsten.
+3. Kook ondertussen de pasta in ruim gezouten water in 10 à 12 minuten beetgaar. Bewaar een kopje kookvocht.
+4. Knijp de geroosterde knoflook uit de schil en prak door de tomaten. Schep de pasta erdoor met citroenrasp, een scheut sap en wat kookvocht.
+5. Laat 2 minuten rusten, scheur de burrata erover en strooi de basilicum erover. Eet smakelijk!`;
+
+/* ---------- parsing ---------- */
+const decode=s=>new DOMParser().parseFromString(String(s),'text/html').body.textContent.replace(/\s+/g,' ').trim();
+function fromLd(t){
+  if(!/"@type"/.test(t)||!/Recipe/.test(t))return null;
+  const chunks=[];const re=/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi;let m;
+  while((m=re.exec(t)))chunks.push(m[1]);
+  if(!chunks.length)chunks.push(t);
+  const find=o=>{if(!o||typeof o!=='object')return null;if(Array.isArray(o)){for(const x of o){const r=find(x);if(r)return r}return null}
+    const ty=[].concat(o['@type']||[]);if(ty.includes('Recipe'))return o;return find(o['@graph'])||find(o.mainEntity)};
+  for(const c of chunks){let o;try{o=JSON.parse(c.trim())}catch(e){continue}const r=find(o);if(!r)continue;
+    const steps=[];const walk=x=>{if(!x)return;if(typeof x==='string'){x.split(/\n+/).map(decode).filter(Boolean).forEach(s=>steps.push(s));return}
+      if(Array.isArray(x)){x.forEach(walk);return}if(x.itemListElement){walk(x.itemListElement);return}if(x.text)steps.push(decode(x.text))};
+    walk(r.recipeInstructions);
+    const y=[].concat(r.recipeYield||[]).map(String).join(' ');const sv=parseInt(y)||null;
+    return{title:decode(r.name||'Recept'),servings:sv,ingredients:[].concat(r.recipeIngredient||[]).map(s=>({text:decode(s)})),steps}}
+  return null}
+const ING_H=/^(ingredi[eë]nten|ingredients|benodigdheden|wat heb je nodig|boodschappen(lijst)?)\b/i;
+const STEP_H=/^(bereiding(swijze)?|werkwijze|instructies|aan de slag|zo maak je het|method|instructions|directions|preparation)\b/i;
+function parse(raw){
+  const t=String(raw||'').replace(/\r/g,'').trim();
+  const ld=fromLd(t);if(ld)return ld;
+  const lines=t.split('\n').map(s=>s.replace(/ /g,' ').trim()).filter(Boolean);
+  let servings=null,mode=null;const pre=[],ing=[],st=[];
+  const JUNK=/^((pagina|page)\s*\d+(\s*(van|of|\/)\s*\d+)?|\d+\s*\/\s*\d+|(https?:\/\/|www\.)\S+)$/i;
+  for(const l of lines){
+    if(JUNK.test(l))continue;
+    const sv=l.length<50&&(l.match(/(\d+)\s*(personen|persoon|pers\b|porties|portie|servings|people)/i)||l.match(/(?:personen|porties|servings|serves|voor)\s*:?\s*(\d+)/i));
+    if(sv&&!servings)servings=+sv[1];
+    if(ING_H.test(l)&&l.length<50){mode='i';continue}
+    if(STEP_H.test(l)&&l.length<50){mode='s';continue}
+    if(sv&&l.length<40)continue;
+    (mode==='i'?ing:mode==='s'?st:pre).push(l)}
+  let title=pre.shift()||'Nieuw recept';
+  if(!ing.length&&!st.length){for(const l of pre)(l.length<60&&!/[.!?]$/.test(l)&&!st.length?ing:st).push(l)}
+  const ingredients=ing.map(l=>l.replace(/^[-•*·▢☐◦○]\s*/,'')).filter(Boolean).map(l=>/:$/.test(l)&&l.length<40?{text:l.slice(0,-1),head:true}:{text:l});
+  return{title,servings,ingredients,steps:mergeSteps(st)}}
+/* joins lines that belong to one step: numbered steps keep everything up to the next number; otherwise a line that starts lowercase continues the previous one */
+function mergeSteps(st){const NUM=/^(stap\s*)?\d{1,2}\s*[.):-]?(\s+|$)/i,numbered=st.filter(l=>NUM.test(l)).length>=2,out=[];let cur=null;
+  for(const l of st){if(/^stap$/i.test(l))continue;const isNum=NUM.test(l)&&!/^\d+\s*(g|gr|gram|ml|cl|dl|l|kg|min|minuten|°)\b/i.test(l);
+    const body=l.replace(/^(stap\s*)?\d{1,2}\s*[.):-]?\s*/i,'').replace(/^[-•*·]\s*/,'');
+    if(numbered){if(isNum||!cur){cur={t:isNum?body:l};out.push(cur)}else cur.t+=(cur.t?' ':'')+l}
+    else{const cont=cur&&/^[a-zà-ÿ(,]/.test(l)&&!/[.!?]$/.test(cur.t);if(cont)cur.t+=' '+l;else{cur={t:body};out.push(cur)}}}
+  return out.map(o=>o.t.trim()).filter(Boolean)}
+
+/* ---------- PDF ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';let pdfLib=null;
+const addScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('net'));document.head.appendChild(s)});
+function loadPdf(){if(!pdfLib){pdfLib=(async()=>{if(!window.pdfjsLib)await addScript(PDFJS+'pdf.min.js');if(!window.pdfjsWorker)await addScript(PDFJS+'pdf.worker.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return window.pdfjsLib})();pdfLib.catch(()=>{pdfLib=null})}return pdfLib}
+async function pdfText(file,prog){const L=await loadPdf();const doc=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;const out=[];
+  for(let p=1;p<=doc.numPages;p++){prog&&prog(p,doc.numPages);const tc=await(await doc.getPage(p)).getTextContent();let line='',lastY=null,lastX=null,lastW=0;
+    for(const it of tc.items){if(!('str' in it))continue;const x=it.transform[4],y=it.transform[5],h=Math.abs(it.transform[3])||10;
+      if(lastY!==null&&line&&(Math.abs(y-lastY)>h*.6||x<lastX-h)){out.push(line);line=''}
+      else if(line&&lastX!==null&&x-(lastX+lastW)>h*.15&&!/\s$/.test(line)&&!/^\s/.test(it.str))line+=' ';
+      line+=it.str;if(it.str.trim()){lastY=y;lastX=x;lastW=it.width||0}
+      if(it.hasEOL&&line.trim()){out.push(line);line='';lastY=null;lastX=null}}
+    if(line)out.push(line)}
+  return out.map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n')}
+
+/* ---------- timers in text ---------- */
+const TRE=/(\d+(?:[.,]\d+)?)\s*(?:(?:-|–|tot|à|a|of)\s*(\d+(?:[.,]\d+)?)\s*)?(uren|uur|u|hours|hour|hrs|hr|minuten|minuut|minutes|minute|mins|min|seconden|seconds|second|secs|sec)(?![a-zà-ÿ])|(anderhalf uur|half uur|halfuur|kwartier)/gi;
+function toSec(m){if(m[4]){const w=m[4].toLowerCase();return w.startsWith('ander')?5400:w==='kwartier'?900:1800}
+  const n=parseFloat(m[1].replace(',','.'));const u=m[3].toLowerCase();const f=/^(u|h)/.test(u)?3600:/^s/.test(u)?1:60;return Math.round(n*f)}
+function countTimers(steps){let c=0;for(const s of steps){TRE.lastIndex=0;while(TRE.exec(s))c++}return c}
+function stepHTML(txt,si){let out='',last=0,k=0,m;TRE.lastIndex=0;
+  while((m=TRE.exec(txt))){const sec=toSec(m);if(!sec)continue;out+=esc(txt.slice(last,m.index));
+    out+=`<button class="chip" data-key="${si}-${k++}" data-sec="${sec}" data-step="${si}" data-l="${esc(m[0])}"><svg><use href="#clock"/></svg><span>${esc(m[0])}</span></button>`;last=m.index+m[0].length}
+  return out+esc(txt.slice(last))}
+
+/* ---------- quantities ---------- */
+const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
+const num=s=>{s=s.trim();if(FR[s])return FR[s];if(/\d+\s+\d+\/\d+/.test(s)){const[a,b]=s.split(/\s+/);return+a+num(b)}if(s.includes('/')){const[a,b]=s.split('/');return a/b}return parseFloat(s.replace(',','.'))};
+function fmtQ(n){if(n>=50)return String(Math.round(n/5)*5);if(n>=10)return String(Math.round(n));const q=Math.round(n*4)/4,w=Math.floor(q),r=q-w;const f={.25:'¼',.5:'½',.75:'¾'}[r]||'';return w?w+(f?' '+f:''):f||String(Math.round(n*10)/10).replace('.',',')}
+function scaleTxt(t,f){if(f===1)return esc(t);return t.replace(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])(?:\s*-\s*(\d+(?:[.,]\d+)?))?/,(all,a,b)=>'\u0000'+fmtQ(num(a)*f)+(b?'-'+fmtQ(num(b)*f):'')+'\u0001').split(/\u0000|\u0001/).map((p,i)=>i===1?'<b>'+esc(p)+'</b>':esc(p)).join('')}
+
+/* ---------- state ---------- */
+let recipes=store.get('kb-recipes',null);
+if(!recipes){recipes=[{id:uid(),raw:SAMPLE,sample:true,...parse(SAMPLE),checked:[],done:[],created:Date.now()}];}
+const save=()=>store.set('kb-recipes',recipes);
+const byId=id=>recipes.find(r=>r.id===id);
+let timers=store.get('kb-timers',[]);const saveT=()=>store.set('kb-timers',timers);
+let draft=store.get('kb-draft','');let portions={};
+
+const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)};
+
+/* ---------- screen wake ---------- */
+let wl=null,ns=null,wantWake=false;
+function noNative(fn){const P=Navigator.prototype,d=Object.getOwnPropertyDescriptor(P,'wakeLock');let off=false;if(d){try{delete P.wakeLock;off=true}catch(e){}}try{return fn()}finally{if(off)Object.defineProperty(P,'wakeLock',d)}}
+const awake=()=>!!wl||!!(ns&&ns.isEnabled);
+function showWake(){const b=$('#wake');if(!b)return;b.classList.toggle('on',awake());b.querySelector('span:last-child').textContent=awake()?'Scherm blijft aan':'Tik: scherm aan houden'}
+async function wakeOn(){wantWake=true;if(awake())return showWake();
+  try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;showWake()});return showWake()}}catch(e){}
+  try{if(window.NoSleep){if(!ns)ns=noNative(()=>new NoSleep());const p=noNative(()=>ns.enable());if(p&&p.then)p.then(showWake,showWake)}}catch(e){}
+  showWake();setTimeout(showWake,600)}
+function wakeOff(){wantWake=false;try{wl&&wl.release()}catch(e){}wl=null;try{if(ns&&ns.isEnabled)noNative(()=>ns.disable())}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantWake&&!awake())wakeOn();tick()}});
+
+/* ---------- sound ---------- */
+let ac=null;
+function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function beep(){if(!ac)return;const t0=ac.currentTime;[0,.22,.44].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=d===.44?1175:880;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.25,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.18);o.connect(g).connect(ac.destination);o.start(t0+d);o.stop(t0+d+.2)})}
+
+/* ---------- timers ---------- */
+const fmtT=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const left=t=>t.end?t.end-Date.now():t.left;
+function startTimer(o){unlock();timers.push({id:uid(),...o,end:Date.now()+o.total*1000,left:o.total*1000,ring:false});saveT();renderDock();tick()}
+function toggleTimer(t){if(t.ring)return stopTimer(t.id);if(t.end){t.left=t.end-Date.now();t.end=null}else{t.end=Date.now()+t.left}saveT();renderDock();tick()}
+function stopTimer(id){timers=timers.filter(t=>t.id!==id);saveT();renderDock();tick()}
+function renderDock(){const d=$('#dock');d.hidden=!timers.length;document.body.classList.toggle('hasdock',!!timers.length);
+  d.innerHTML=timers.map(t=>`<div class="tm" data-id="${t.id}"><span class="l">${esc(t.label)}</span><span class="t">${fmtT(left(t))}</span><span class="b"><button data-a="p" aria-label="Pauze of verder">${t.end?'II':'▶'}</button><button data-a="m" aria-label="Eén minuut erbij">+1</button><button data-a="x" aria-label="Timer stoppen">✕</button></span></div>`).join('')}
+$('#dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=timers.find(x=>x.id===b.closest('.tm').dataset.id);if(!t)return;unlock();
+  if(b.dataset.a==='p')toggleTimer(t);else if(b.dataset.a==='x')stopTimer(t.id);else{if(t.ring){t.ring=false;t.end=Date.now()+60000}else if(t.end)t.end+=60000;else t.left+=60000;saveT();renderDock();tick()}});
+let ringLoop=null;
+function tick(){let ringing=[];
+  for(const t of timers){const l=left(t);if(t.end&&l<=0&&!t.ring){t.ring=true;saveT()}if(t.ring)ringing.push(t)}
+  document.querySelectorAll('.tm').forEach(el=>{const t=timers.find(x=>x.id===el.dataset.id);if(!t)return;el.querySelector('.t').textContent=t.ring?'0:00':fmtT(left(t));el.classList.toggle('ring',t.ring);el.classList.toggle('paused',!t.end&&!t.ring)});
+  const rid=location.hash.slice(1);
+  document.querySelectorAll('.chip').forEach(c=>{const t=timers.find(x=>x.rid===rid&&x.key===c.dataset.key);c.classList.toggle('on',!!t&&!!t.end&&!t.ring);c.classList.toggle('paused',!!t&&!t.end&&!t.ring);c.classList.toggle('ring',!!t&&t.ring);c.querySelector('span').textContent=t?(t.ring?'Klaar!':fmtT(left(t))):c.dataset.l});
+  const al=$('#alarm');al.classList.toggle('show',ringing.length>0);
+  if(ringing.length){$('#alarmTxt').textContent=ringing.map(t=>t.label).join(' · ');if(!ringLoop){beep();ringLoop=setInterval(beep,1400)}}else if(ringLoop){clearInterval(ringLoop);ringLoop=null}}
+$('#alarmOff').addEventListener('click',()=>{timers=timers.filter(t=>!t.ring);saveT();renderDock();tick()});
+setInterval(tick,250);
+
+/* ---------- views ---------- */
+const SCENE=`<svg class="scene" viewBox="0 0 640 230" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+<ellipse cx="350" cy="222" rx="300" ry="10" fill="#000" opacity=".18"/>
+<rect x="70" y="150" width="560" height="68" rx="26" fill="#9b5f2a"/><rect x="70" y="140" width="560" height="68" rx="26" fill="url(#gW)"/>
+<path d="M110 162q160 10 330 0t160 6M120 186q200-8 440 4" stroke="#c48546" stroke-width="2" fill="none" opacity=".7"/><circle cx="600" cy="174" r="9" fill="#9b5f2a"/>
+<use href="#leaf" transform="translate(120 146) rotate(-18) scale(1.15)"/><use href="#leaf" transform="translate(150 158) rotate(12)"/><use href="#leaf" transform="translate(470 150) rotate(-160) scale(.9)"/>
+<g transform="translate(268 120)"><ellipse cx="2" cy="36" rx="38" ry="7" fill="#7a3a12" opacity=".3"/><path d="M-34 10C-36-20-12-40 0-52 12-40 36-20 34 10 30 34-30 34-34 10z" fill="#f6efe4"/><path d="M0-52C6-30 8 10 4 32M-14-38C-22-10-18 18-10 31M14-38C22-10 18 18 10 31" stroke="#d8c9b4" stroke-width="2.5" fill="none"/><path d="M-3-52 0-66 3-52" stroke="#bfa98b" stroke-width="4" stroke-linecap="round"/></g>
+<use href="#tom" transform="translate(370 118) scale(1.25)"/><use href="#tom" transform="translate(205 134)"/><use href="#tom" transform="translate(445 140) scale(.75)"/>
+<g transform="translate(548 138)"><ellipse cx="3" cy="30" rx="40" ry="7" fill="#7a3a12" opacity=".3"/><circle r="38" fill="#f3d23a"/><circle r="32" fill="url(#gL)"/><g stroke="#fff6c8" stroke-width="3">${[0,45,90,135].map(a=>`<path d="M0 0L${(30*Math.cos(a*Math.PI/180)).toFixed(1)} ${(30*Math.sin(a*Math.PI/180)).toFixed(1)}M0 0L${(-30*Math.cos(a*Math.PI/180)).toFixed(1)} ${(-30*Math.sin(a*Math.PI/180)).toFixed(1)}"/>`).join('')}</g><circle r="5" fill="#fff6c8"/></g>
+</svg>`;
+function lib(){wakeOff();const total=recipes.length;
+  app.innerHTML=`<header class="hero pad"><div class="wrap"><div class="txt"><h1>Mijn kookboek</h1><p>${total?`${total} ${total===1?'recept':'recepten'} klaar om te koken. Kies er een, vink je ingrediënten af en tik op een tijd om de timer te starten.`:'Plak een recept van een website of uit je notities en begin met koken.'}</p><a class="btn white" href="#importeren">+ Recept toevoegen</a></div>${SCENE}</div></header>
+  <section class="pad"><div class="wrap"><div class="list">${recipes.map(r=>{const n=r.ingredients.filter(i=>!i.head).length,p=n?Math.round(r.checked.length/n*100):0;
+    return`<a class="card" href="#${r.id}">${r.sample?'<span class="tag">Voorbeeldrecept</span>':''}<h3>${esc(r.title)}</h3><div class="meta">${n} ingrediënten · ${r.steps.length} stappen · ${countTimers(r.steps)} timers${r.servings?` · ${r.servings} pers.`:''}</div>${p?`<div class="bar"><i style="width:${p}%"></i></div>`:''}</a>`}).join('')||'<p class="empty">Nog geen recepten. Tik op “Recept toevoegen”.</p>'}</div>
+  <details class="backup"><summary>Back-up van je recepten</summary><p>Je recepten staan alleen op dit apparaat. Kopieer een back-up en plak die later bij “Recept toevoegen” om alles terug te zetten of over te zetten naar je iPad.</p><button class="btn ghost" id="copyAll">Back-up kopiëren</button><textarea id="bk" class="sr" readonly></textarea></details></div></section>`;
+  $('#copyAll').onclick=async()=>{const txt=JSON.stringify(recipes.map(({checked,done,...r})=>r));try{await navigator.clipboard.writeText(txt);toast('Back-up gekopieerd')}catch(e){const b=$('#bk');b.className='';b.style.cssText='width:100%;min-height:120px;margin-top:10px';b.value=txt;b.select();toast('Selecteer en kopieer de tekst')}}}
+
+function imp(editId){wakeOff();const r=editId&&byId(editId);let text=r?r.raw:draft;
+  app.innerHTML=`<header class="cookhead pad"><div class="wrap"><div class="top"><a class="back" href="${r?'#'+r.id:'#bibliotheek'}">‹ Terug</a></div><h1>${r?'Recept bewerken':'Recept toevoegen'}</h1></div></header>
+  <section class="pad"><div class="wrap imp"><div>
+    <div class="howto"><b>Zo importeer je een recept</b><ol><li>Open het recept in Safari of je notities.</li><li>Selecteer de titel, ingrediënten en bereiding en kies Kopieer.</li><li>Plak hieronder. Kopjes als “Ingrediënten” en “Bereiding” helpen de app.</li></ol><p style="margin:8px 0 0">Heb je het recept als PDF? Tik op <b>PDF of bestand kiezen</b> en kies hem uit Bestanden, iCloud of je downloads.</p></div>
+    <label class="sr" for="raw">Recepttekst</label><textarea id="raw" placeholder="Plak hier je recept…">${esc(text)}</textarea>
+    <div class="row"><label class="btn fill" for="file">PDF of bestand kiezen</label><input type="file" id="file" class="sr" accept=".pdf,application/pdf,.txt,.html,.htm,.json,text/*"><button class="btn ghost" id="clear">Leegmaken</button></div></div>
+    <div class="prev" id="prev"></div></div></section>`;
+  const raw=$('#raw'),prev=$('#prev');let title='',sv='';
+  const show=()=>{const t=raw.value;let bk=null;if(/^\s*\[/.test(t)){try{bk=JSON.parse(t).filter(x=>x&&x.title&&Array.isArray(x.steps))}catch(e){}}
+    if(bk&&bk.length){prev.innerHTML=`<h2>Back-up gevonden</h2><p>${bk.length} recepten om terug te zetten. Recepten die er al staan worden overgeslagen.</p><div class="row"><button class="btn fill" id="restore">Terugzetten</button></div>`;
+      $('#restore').onclick=()=>{let n=0;for(const x of bk){if(!byId(x.id)){recipes.push({...x,checked:[],done:[]});n++}}save();draft='';store.set('kb-draft','');toast(n+' recepten teruggezet');location.hash='#bibliotheek'};return}
+    if(!t.trim()){prev.innerHTML='<h2>Voorbeeld</h2><p class="hint">Hier zie je meteen hoe de app je recept leest: ingrediënten om af te vinken en stappen met tikbare timers.</p>';return}
+    const p=parse(t);const tt=title||p.title;
+    prev.innerHTML=`<label class="field" for="ttl">Titel<input id="ttl" value="${esc(tt)}"></label><label class="field" for="srv">Personen<input id="srv" inputmode="numeric" value="${esc(sv||p.servings||'')}" style="width:6em"></label>
+    <h3>Ingrediënten (${p.ingredients.filter(i=>!i.head).length})</h3><ul>${p.ingredients.map(i=>i.head?`<li><b>${esc(i.text)}</b></li>`:`<li>${esc(i.text)}</li>`).join('')||'<li class="hint">Geen ingrediënten gevonden: zet het kopje “Ingrediënten” erboven.</li>'}</ul>
+    <h3>Bereiding (${p.steps.length} stappen, ${countTimers(p.steps)} timers)</h3><ol>${p.steps.map((s,i)=>`<li>${stepHTML(s,i)}</li>`).join('')||'<li class="hint">Geen stappen gevonden: zet het kopje “Bereiding” erboven.</li>'}</ol>
+    <div class="row"><button class="btn fill" id="saveR">${r?'Wijzigingen opslaan':'Opslaan en koken'}</button></div>`;
+    $('#ttl').oninput=e=>title=e.target.value;$('#srv').oninput=e=>sv=e.target.value;
+    $('#saveR').onclick=()=>{const p2=parse(raw.value);const data={...p2,raw:raw.value,title:(title||p2.title).trim()||'Recept',servings:parseInt(sv)||p2.servings||null};
+      let id;if(r){Object.assign(r,data,{sample:false});if(r.checked.length>r.ingredients.length)r.checked=[];id=r.id}else{id=uid();recipes.unshift({id,...data,checked:[],done:[],created:Date.now()})}
+      save();draft='';store.set('kb-draft','');location.hash='#'+id}};
+  raw.oninput=()=>{if(!r){draft=raw.value;store.set('kb-draft',draft)}show()};
+  $('#clear').onclick=()=>{raw.value='';title='';sv='';raw.oninput();raw.focus()};
+  $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){prev.innerHTML='<h2>PDF lezen…</h2><p class="hint" id="pgs">Even geduld, de PDF wordt geopend.</p>';
+      try{const t=await pdfText(f,(i,n)=>{const p=$('#pgs');if(p)p.textContent=`Pagina ${i} van ${n} lezen…`});if(!t.trim())throw new Error('leeg');raw.value=t}
+      catch(err){prev.innerHTML=`<h2>Deze PDF lukt niet</h2><p>${err.message==='leeg'?'Er staat geen leesbare tekst in deze PDF. Waarschijnlijk is het een scan of foto van een recept. Typ of plak de tekst dan hieronder.':'De PDF kon niet worden geopend. De eerste keer is internet nodig om de PDF-lezer te laden; controleer je verbinding en probeer het opnieuw.'}</p>`;return}}
+    else raw.value=await f.text();
+    title='';sv='';raw.oninput()};
+  show()}
+
+function cook(r){const base=r.servings||0,cur=portions[r.id]||base,f=base&&cur?cur/base:1;
+  const n=r.ingredients.filter(i=>!i.head).length,doneI=r.ingredients.findIndex((s,i)=>!r.done.includes(i));
+  const curStep=r.steps.findIndex((s,i)=>!r.done.includes(i));
+  app.innerHTML=`<header class="cookhead pad"><div class="wrap"><div class="top"><a class="back" href="#bibliotheek">‹ Kookboek</a><button class="wake" id="wake"><span class="dot"></span><span>Scherm aan houden</span></button></div>
+  <h1>${esc(r.title)}</h1>
+  <div class="tools">${base?`<span class="pill">Personen <button id="pm" aria-label="Minder personen">−</button><b style="min-width:1.4em;text-align:center">${cur}</b><button id="pp" aria-label="Meer personen">+</button></span>`:''}
+  <form class="pill" id="own">Eigen timer <input id="ownMin" inputmode="decimal" value="5" aria-label="Minuten"> min <button aria-label="Start eigen timer">▶</button></form></div></div></header>
+  <section class="pad"><div class="wrap cook">
+   <aside class="ing"><h2>Ingrediënten</h2><div class="sum"><span id="cnt">${r.checked.length} van ${n} klaar</span><button id="reset">Alles uitvinken</button></div>
+   <ul>${r.ingredients.map((it,i)=>it.head?`<li class="hd">${esc(it.text)}</li>`:`<li><label><input type="checkbox" data-i="${i}" ${r.checked.includes(i)?'checked':''}><span>${scaleTxt(it.text,f)}</span></label></li>`).join('')}</ul></aside>
+   <div><h2>Bereiding</h2><p class="hint">Tik op een gele tijd om de timer te starten, op het nummer als een stap klaar is.</p>
+   <ol class="steps">${r.steps.map((s,i)=>`<li class="step ${r.done.includes(i)?'done':''} ${i===curStep?'cur':''}"><button class="num" data-s="${i}" aria-pressed="${r.done.includes(i)}" aria-label="Stap ${i+1} klaar">${r.done.includes(i)?'✓':i+1}</button><p>${stepHTML(s,i)}</p></li>`).join('')}</ol>
+   <div class="foot"><a class="btn ghost" href="#bewerk-${r.id}">Bewerken</a><button class="btn ghost" id="del">Verwijderen</button><button class="btn ghost" id="again">Opnieuw beginnen</button></div></div>
+  </div></section>`;
+  const upd=()=>{save();cook(r)};
+  app.querySelectorAll('.ing input').forEach(c=>c.onchange=()=>{const i=+c.dataset.i;r.checked=c.checked?[...new Set([...r.checked,i])]:r.checked.filter(x=>x!==i);save();$('#cnt').textContent=`${r.checked.length} van ${n} klaar`});
+  $('#reset').onclick=()=>{r.checked=[];upd()};
+  $('#again').onclick=()=>{r.checked=[];r.done=[];upd();scrollTo(0,0)};
+  app.querySelectorAll('.num').forEach(b=>b.onclick=()=>{const i=+b.dataset.s;r.done=r.done.includes(i)?r.done.filter(x=>x!==i):[...r.done,i];upd()});
+  app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const t=timers.find(x=>x.rid===r.id&&x.key===c.dataset.key);if(t)return toggleTimer(t);
+    startTimer({rid:r.id,key:c.dataset.key,total:+c.dataset.sec,label:`Stap ${+c.dataset.step+1} · ${c.dataset.l}`});toast('Timer gestart: '+c.dataset.l)});
+  if(base){$('#pm').onclick=()=>{portions[r.id]=Math.max(1,cur-1);cook(r)};$('#pp').onclick=()=>{portions[r.id]=cur+1;cook(r)}}
+  $('#own').onsubmit=e=>{e.preventDefault();const m=parseFloat($('#ownMin').value.replace(',','.'));if(!(m>0))return;startTimer({rid:r.id,key:'own'+Date.now(),total:Math.round(m*60),label:`Eigen timer · ${fmtQ(m)} min`})};
+  const del=$('#del');del.onclick=()=>{if(del.dataset.sure){recipes=recipes.filter(x=>x!==r);timers=timers.filter(t=>t.rid!==r.id);save();saveT();renderDock();toast('Recept verwijderd');location.hash='#bibliotheek';return}
+    del.dataset.sure=1;del.textContent='Zeker weten? Tik nogmaals';del.style.color='var(--tom2)';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent='Verwijderen';del.style.color=''}},3500)};
+  $('#wake').onclick=()=>{awake()?(wakeOff(),showWake()):wakeOn()};
+  wakeOn();tick()}
+
+function route(){const h=location.hash.slice(1);
+  if(h==='importeren')imp();else if(h.startsWith('bewerk-')&&byId(h.slice(7)))imp(h.slice(7));else if(byId(h))cook(byId(h));else lib();
+  if(!route.first)scrollTo(0,0);route.first=false}
+route.first=true;
+window.addEventListener('hashchange',route);
+save();route();renderDock();tick();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
