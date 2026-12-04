@@ -58,6 +58,10 @@ button{cursor:pointer}
 details.backup{margin:4px 0 40px;color:var(--soft)}
 details.backup summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 details.backup form{max-width:30em}
+#sMsg{flex-basis:100%;font-weight:700;color:var(--ink)}
+#sMsg.bad{color:var(--tom2)}
+.btn:disabled{opacity:.6}
+.ver{font-size:13px;color:var(--soft);margin:-28px 0 32px}
 details.backup .field{color:var(--ink)}
 .syncline{font-size:15px;margin:14px 0 0;display:flex;align-items:center;gap:8px}
 .syncline::before{content:"";width:9px;height:9px;border-radius:50%;background:#8ff095;flex:none}
@@ -161,6 +165,8 @@ details.backup .field{color:var(--ink)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/nosleep/0.12.0/NoSleep.min.js"></script>
 <script>
 {
+window.addEventListener('error',e=>{const t=document.getElementById('toast');if(t){t.textContent='Er ging iets mis: '+(e.message||'onbekende fout');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),6000)}});
+window.addEventListener('unhandledrejection',e=>{const t=document.getElementById('toast');if(t){t.textContent='Er ging iets mis: '+(e.reason&&e.reason.message||e.reason||'onbekende fout');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),6000)}});
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -276,7 +282,8 @@ const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(
 const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
 const strip=({checked,done,...o})=>o;
 const canon=(list,del,sh)=>JSON.stringify({version:1,recipes:list.filter(r=>!r.sample).map(strip).sort((a,b)=>a.id<b.id?-1:1),deleted:Object.fromEntries(Object.entries(del||{}).sort()),shop:sh&&Array.isArray(sh.items)?{items:sh.items,updated:sh.updated||0}:{items:[],updated:0}},null,1);
-const gh=(path,opt={})=>fetch('https://api.github.com/repos/'+sync.repo+path,{cache:'no-store',...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+sync.token,'X-GitHub-Api-Version':'2022-11-28'}});
+const gh=(path,opt={})=>{const ac=window.AbortController?new AbortController():null,t=ac&&setTimeout(()=>ac.abort(),20000);
+  return fetch('https://api.github.com/repos/'+sync.repo+path,{cache:'no-store',...opt,...(ac?{signal:ac.signal}:{}),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+sync.token,'X-GitHub-Api-Version':'2022-11-28'}}).finally(()=>clearTimeout(t))};
 function mergeData(remote){
   for(const[k,v]of Object.entries(remote.deleted||{}))if(!deleted[k]||deleted[k]<v)deleted[k]=v;
   const map=new Map(recipes.map(r=>[r.id,r]));
@@ -312,16 +319,20 @@ function syncPanel(){
   <label class="field" for="sTok">Sleutel (token)<input id="sTok" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <div class="row"><button class="btn fill">Koppelen</button><span id="sMsg"></span></div></form>`}
 function bindSync(){
-  const f=$('#syncForm');if(f)f.onsubmit=async e=>{e.preventDefault();const msg=$('#sMsg');
-    const repo=$('#sRepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/(\.git)?\/?$/,''),token=$('#sTok').value.trim();
-    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){msg.textContent='Vul in als gebruikersnaam/repository.';return}
-    if(!token){msg.textContent='Plak eerst je sleutel.';return}
-    msg.textContent='Controleren…';sync={repo,token};
-    try{const r=await gh('');if(r.status===401)throw'Deze sleutel klopt niet.';if(!r.ok)throw'Repository niet gevonden, of de sleutel heeft er geen toegang toe.';const j=await r.json();
+  const f=$('#syncForm');if(f)f.onsubmit=async e=>{e.preventDefault();const msg=$('#sMsg'),btn=f.querySelector('button');
+    const say=(t,bad)=>{msg.textContent=t;msg.className=bad?'bad':'';if(bad)toast(t)};
+    if(document.activeElement)document.activeElement.blur();
+    const repo=$('#sRepo').value.replace(/\s+/g,'').replace(/^(https?:\/\/)?(www\.)?github\.com\//i,'').replace(/(\.git)?\/*$/,''),token=$('#sTok').value.replace(/\s+/g,'');
+    if(!repo.includes('/'))return say('Vul je gebruikersnaam ervoor in, met een schuine streep: gebruikersnaam/kookboek-data.',true);
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return say('Vul in als gebruikersnaam/repository, bijvoorbeeld anna/kookboek-data.',true);
+    if(!token)return say('Plak eerst je sleutel (token).',true);
+    btn.disabled=true;btn.textContent='Bezig met koppelen…';say('GitHub controleren…');sync={repo,token};
+    try{const r=await gh('');if(r.status===401)throw'Deze sleutel klopt niet of is verlopen.';if(r.status===403)throw'GitHub weigert de toegang (403). Controleer de rechten van de sleutel.';if(!r.ok)throw'Repository "'+repo+'" niet gevonden, of de sleutel heeft er geen toegang toe.';const j=await r.json();
       if(j.permissions&&!j.permissions.push)throw'De sleutel mag niet schrijven. Zet "Contents" op "Read and write".';
-      store.set('kb-sync',sync);if(!j.private)toast('Let op: deze repository is openbaar');}
-    catch(err){sync=null;msg.textContent=typeof err==='string'?err:'Geen verbinding met GitHub. Probeer het opnieuw.';return}
-    syncState.at=0;lib();await doSync();if(!syncState.err)toast('Gekoppeld en gesynchroniseerd')};
+      store.set('kb-sync',sync);if(!j.private)toast('Let op: deze repository is openbaar')}
+    catch(err){sync=null;btn.disabled=false;btn.textContent='Koppelen';
+      say(typeof err==='string'?err:err&&err.name==='AbortError'?'GitHub reageert niet. Controleer je internet en probeer het opnieuw.':'Geen verbinding met GitHub ('+(err&&err.message||err)+').',true);return}
+    syncState.at=0;lib();await doSync();scrollTo(0,0);toast(syncState.err?syncText():'Gekoppeld en gesynchroniseerd')};
   const n=$('#syncNow');if(n)n.onclick=()=>doSync();
   const u=$('#unlink');if(u)u.onclick=()=>{if(!u.dataset.sure){u.dataset.sure=1;u.textContent='Zeker weten? Tik nogmaals';return}sync=null;store.set('kb-sync',null);setSync('');lib();toast('Ontkoppeld. Je recepten blijven op dit apparaat.')}}
 
@@ -380,7 +391,7 @@ function lib(){wakeOff();const total=recipes.length;
   <section class="pad"><div class="wrap"><div class="list">${recipes.map(r=>{const n=r.ingredients.filter(i=>!i.head).length,p=n?Math.round(r.checked.length/n*100):0;
     return`<a class="card" href="#${r.id}">${r.sample?'<span class="tag">Voorbeeldrecept</span>':''}<h3>${esc(r.title)}</h3><div class="meta">${n} ingrediënten · ${r.steps.length} stappen · ${countTimers(r.steps)} timers${r.servings?` · ${r.servings} pers.`:''}</div>${p?`<div class="bar"><i style="width:${p}%"></i></div>`:''}</a>`}).join('')||'<p class="empty">Nog geen recepten. Tik op “Recept toevoegen”.</p>'}</div>
   <details class="backup" ${!sync&&!inFrame?'open':''}><summary>Synchroniseren tussen iPhone en iPad</summary>${syncPanel()}</details>
-  <details class="backup"><summary>Back-up van je recepten</summary><p>${sync?'Een extra kopie, los van de synchronisatie.':'Je recepten staan alleen op dit apparaat.'} Kopieer een back-up en plak die later bij “Recept toevoegen” om alles terug te zetten of over te zetten naar je iPad.</p><button class="btn ghost" id="copyAll">Back-up kopiëren</button><textarea id="bk" class="sr" readonly></textarea></details></div></section>`;
+  <details class="backup"><summary>Back-up van je recepten</summary><p>${sync?'Een extra kopie, los van de synchronisatie.':'Je recepten staan alleen op dit apparaat.'} Kopieer een back-up en plak die later bij “Recept toevoegen” om alles terug te zetten of over te zetten naar je iPad.</p><button class="btn ghost" id="copyAll">Back-up kopiëren</button><textarea id="bk" class="sr" readonly></textarea></details><p class="ver">Versie 3 · 4 december</p></div></section>`;
   $('#copyAll').onclick=async()=>{const txt=JSON.stringify(recipes.map(({checked,done,...r})=>r));try{await navigator.clipboard.writeText(txt);toast('Back-up gekopieerd')}catch(e){const b=$('#bk');b.className='';b.style.cssText='width:100%;min-height:120px;margin-top:10px';b.value=txt;b.select();toast('Selecteer en kopieer de tekst')}};
   bindSync()}
 

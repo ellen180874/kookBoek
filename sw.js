@@ -1,6 +1,6 @@
 // Laat het kookboek ook zonder internet werken.
 // Verhoog VERSION na elke wijziging aan de app, dan halen telefoons de nieuwe versie op.
-const VERSION = 'kookboek-v2';
+const VERSION = 'kookboek-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
